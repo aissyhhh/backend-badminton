@@ -17,6 +17,10 @@ module.exports.policies = {
     '*': ['isAuthenticated', 'isWasit'],
   },
 
+  PlayerController: {
+    '*': ['isAuthenticated', 'isAdmin'],
+  },
+
   ArticleController: {
     list: true,
     detail: true,
@@ -43,11 +47,12 @@ module.exports.policies = {
     create: true,
     findByKode: true,
     findPlayersByTurnamen: true,
+    serveFotoPeserta: true,
+    uploadDokumen: true,
     find: ['isAuthenticated', 'isAdmin'],
     findOne: ['isAuthenticated', 'isAdmin'],
     updateStatus: ['isAuthenticated', 'isAdmin'],
     destroy: ['isAuthenticated', 'isAdmin'],
-    uploadDokumen: true,
   },
 
   PembayaranController: {

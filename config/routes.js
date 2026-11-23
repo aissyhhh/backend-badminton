@@ -32,7 +32,11 @@ module.exports.routes = {
 
   // gambar turnamen
   'POST /turnamen/:id/gambar/:folderApp': 'TurnamenController.uploadGambar',
-  'GET /uploads/:folderApp/turnamen/:id/:filename': 'TurnamenController.serveGambar',
+  'GET /uploads/:folderApp/turnamen/:id/:filename': {
+    controller: 'TurnamenController',
+    action: 'serveGambar',
+    skipAssets: false,
+  },
 
   // kelas-turnamen
   'GET /kelas-turnamen': 'KelasTurnamenController.find',
@@ -41,6 +45,9 @@ module.exports.routes = {
   'POST /turnamen/:turnamenId/kelas-turnamen': 'KelasTurnamenController.create',
   'PATCH /turnamen/:turnamenId/kelas-turnamen/:kelasId': 'KelasTurnamenController.update',
   'DELETE /turnamen/:turnamenId/kelas-turnamen/:kelasId': 'KelasTurnamenController.delete',
+
+  // pemain
+  'GET /players': 'PlayerController.find',
 
   // pendaftaran
   'POST /turnamen/:turnamenId/pendaftaran': 'PendaftaranController.create',
@@ -55,6 +62,13 @@ module.exports.routes = {
   'GET /uploads/:folderApp/dokumen-peserta/:filename': {
     controller: 'PendaftaranController',
     action: 'serveDokumen',
+    skipAssets: false,
+  },
+
+  // Foto peserta (publik)
+  'GET /uploads/:folderApp/foto-peserta/:filename': {
+    controller: 'PendaftaranController',
+    action: 'serveFotoPeserta',
     skipAssets: false,
   },
 

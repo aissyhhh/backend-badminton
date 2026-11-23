@@ -526,4 +526,56 @@ module.exports = {
         }
     },
 
+    serveFotoPeserta: async function (req, res) {
+        try {
+            const { folderApp, filename } = req.params;
+
+            const allowedApps = ['shuttlehub', 'shuttler'];
+
+            if (!allowedApps.includes(folderApp)) {
+                return res.badRequest({
+                    message: 'Folder aplikasi tidak valid.',
+                });
+            }
+
+            const safeFilename = path.basename(filename);
+
+            if (!safeFilename.startsWith('foto_peserta-')) {
+                return res.forbidden({
+                    message: 'File tidak diizinkan.',
+                });
+            }
+
+            const uploadDir = path.resolve(
+                sails.config.appPath,
+                'uploads',
+                folderApp,
+                'dokumen-peserta'
+            );
+
+            const filePath = path.resolve(uploadDir, safeFilename);
+
+            if (!filePath.startsWith(uploadDir + path.sep)) {
+                return res.badRequest({
+                    message: 'Lokasi file tidak valid.',
+                });
+            }
+
+            if (!fs.existsSync(filePath)) {
+                return res.notFound({
+                    message: 'Foto peserta tidak ditemukan.',
+                });
+            }
+
+            return res.sendFile(filePath);
+
+        } catch (err) {
+            sails.log.error('Gagal menampilkan foto peserta:', err);
+
+            return res.serverError({
+                message: 'Gagal menampilkan foto peserta.',
+            });
+        }
+    },
+
 };
