@@ -89,4 +89,18 @@ module.exports.routes = {
 
   // pemain yng mengikuti turnamen
   'GET /turnamen/:turnamenId/peserta': 'PendaftaranController.findPlayersByTurnamen',
+
+  // Pertandingan
+  'GET /pertandingan': 'PertandinganController.find',
+  'GET /pertandingan/:id': 'PertandinganController.findOne',
+  'POST /pertandingan': 'PertandinganController.create',
+  'PUT /pertandingan/:id': 'PertandinganController.update',
+  'DELETE /pertandingan/:id': 'PertandinganController.destroy',
+
+  // Live Score
+  'GET /pertandingan/:pertandinganId/live-score': 'PertandinganController.getLiveScore',
+  'PUT /pertandingan/:pertandinganId/live-score': 'PertandinganController.updateLiveScore',
+
+  'GET /lapangan': 'LapanganController.find',
+  'POST /lapangan': 'LapanganController.create',
 };

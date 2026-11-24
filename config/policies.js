@@ -17,7 +17,18 @@ module.exports.policies = {
     '*': ['isAuthenticated', 'isWasit'],
   },
 
+  PertandinganController: {
+    '*': ['isAuthenticated', 'isAdmin'],
+    getLiveScore: ['isAuthenticated', 'isWasit'],
+    updateLiveScore: ['isAuthenticated', 'isWasit'],
+  },
+
+  LapanganController: {
+    '*': ['isAuthenticated', 'isAdmin'],
+  },
+
   PlayerController: {
+    find: true,
     '*': ['isAuthenticated', 'isAdmin'],
   },
 
