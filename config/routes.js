@@ -97,10 +97,17 @@ module.exports.routes = {
   'PUT /pertandingan/:id': 'PertandinganController.update',
   'DELETE /pertandingan/:id': 'PertandinganController.destroy',
 
+  // Draw
+  'GET /draw/:kelasId': 'DrawController.findByKelas',
+  'POST /draw': 'DrawController.save',
+  'PUT /draw/:id/status': 'DrawController.updateStatus',
+
   // Live Score
   'GET /pertandingan/:pertandinganId/live-score': 'PertandinganController.getLiveScore',
   'PUT /pertandingan/:pertandinganId/live-score': 'PertandinganController.updateLiveScore',
+  'POST /pertandingan/:pertandinganId/live-score/subscribe': 'PertandinganController.subscribeLiveScore',
 
+  // Lapangan
   'GET /lapangan': 'LapanganController.find',
   'POST /lapangan': 'LapanganController.create',
 };

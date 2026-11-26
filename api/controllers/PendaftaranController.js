@@ -278,6 +278,7 @@ module.exports = {
         }
     },
 
+
     findPlayersByTurnamen: async function (req, res) {
         try {
             const turnamenId = Number(req.params.turnamenId);
@@ -293,7 +294,7 @@ module.exports = {
                 status_pendaftaran: 'confirmed',
             }).populate('kelas_turnamen_id');
 
-            const players = [];
+            const pesertaTurnamen = [];
 
             for (const pendaftaran of pendaftaranList) {
                 const pembayaran = await Pembayaran.findOne({
@@ -305,46 +306,63 @@ module.exports = {
 
                 const pesertaList = await PesertaPendaftaran.find({
                     pendaftaran_id: pendaftaran.id,
-                });
+                }).sort('urutan_pemain ASC');
 
-                for (const peserta of pesertaList) {
-                    if (!peserta.player_id) continue;
+                if (!pesertaList.length) continue;
 
-                    const player = await Player.findOne({
-                        id: peserta.player_id,
-                    });
+                const kelasTurnamen = pendaftaran.kelas_turnamen_id;
 
-                    if (!player) continue;
+                const peserta = [];
 
-                    players.push({
-                        id: player.id,
-                        pendaftaran_id: pendaftaran.id,
-                        nama: player.nama,
-                        gambar_diri: player.gambar_diri,
-                        sektor: pendaftaran.kelas_turnamen_id?.sektor || player.sektor,
-                        rank: player.rank,
-                        point: player.point,
-                        kategori_usia:
-                            pendaftaran.kelas_turnamen_id?.kategori_usia || null,
-                        urutan_pemain: peserta.urutan_pemain,
+                for (const item of pesertaList) {
+                    let player = null;
+
+                    if (item.player_id) {
+                        player = await Player.findOne({
+                            id: item.player_id,
+                        });
+                    }
+
+                    peserta.push({
+                        id: item.id,
+                        player_id: item.player_id,
+                        nama: item.nama_lengkap,
+                        nama_panggilan: item.nama_panggilan,
+                        gambar_diri: item.foto_peserta || player?.gambar_diri || null,
+                        rank: player?.rank ?? null,
+                        point: player?.point ?? null,
+                        urutan_pemain: item.urutan_pemain,
                     });
                 }
+
+                pesertaTurnamen.push({
+                    id: pendaftaran.id,
+                    pendaftaran_id: pendaftaran.id,
+                    kode_pendaftaran: pendaftaran.kode_pendaftaran,
+                    kelas_turnamen_id: kelasTurnamen?.id || null,
+                    sektor: kelasTurnamen?.sektor || null,
+                    kategori_usia: kelasTurnamen?.kategori_usia || null,
+                    nama_tampil: peserta.map((p) => p.nama).join(' / '),
+                    jumlah_pemain: peserta.length,
+                    peserta,
+                });
             }
 
             return res.json({
-                message: 'Data pemain turnamen berhasil diambil.',
-                data: players,
+                message: 'Data peserta turnamen berhasil diambil.',
+                data: pesertaTurnamen,
             });
 
         } catch (err) {
-            sails.log.error('Gagal mengambil pemain turnamen:', err);
+            sails.log.error('Gagal mengambil peserta turnamen:', err);
 
             return res.serverError({
-                message: 'Terjadi kesalahan saat mengambil data pemain.',
+                message: 'Terjadi kesalahan saat mengambil data peserta turnamen.',
                 error: err.message,
             });
         }
     },
+
 
     destroy: async function (req, res) {
         try {

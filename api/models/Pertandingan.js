@@ -60,6 +60,12 @@ module.exports = {
             defaultsTo: 'belum_dimulai',
         },
 
+        status_publikasi: {
+            type: 'string',
+            isIn: ['draft', 'published'],
+            defaultsTo: 'draft',
+        },
+        
         game_pertandingan: {
             collection: 'GamePertandingan',
             via: 'pertandingan_id',

@@ -125,6 +125,30 @@ async function validasiPenugasanWasit(penugasanWasit) {
     return null;
 }
 
+async function validasiWasitSebelumMulai(pertandinganId) {
+    const penugasan = await PenugasanWasit.find({
+        pertandingan_id: pertandinganId,
+    });
+
+    const wasitUtama = penugasan.find(
+        (wasit) => wasit.peran === 'wasit_utama'
+    );
+
+    if (!wasitUtama) {
+        return 'Pertandingan harus memiliki wasit utama sebelum dimulai';
+    }
+
+    const user = await User.findOne({
+        id: wasitUtama.wasit_id,
+    });
+
+    if (!user || user.role !== 'wasit' || user.status_akun !== 'aktif') {
+        return 'Wasit utama harus memiliki akun aktif';
+    }
+
+    return null;
+}
+
 module.exports = {
     find: async function (req, res) {
         try {
@@ -301,6 +325,28 @@ module.exports = {
                 });
             }
 
+            if (
+                status_pertandingan === 'berlangsung' &&
+                pertandinganLama.status_pertandingan !== 'berlangsung'
+            ) {
+                if (
+                    !pertandinganLama.peserta1_pendaftaran_id ||
+                    !pertandinganLama.peserta2_pendaftaran_id
+                ) {
+                    return res.badRequest({
+                        message: 'Pertandingan harus memiliki dua peserta sebelum dimulai',
+                    });
+                }
+
+                const errorWasit = await validasiWasitSebelumMulai(id);
+
+                if (errorWasit) {
+                    return res.badRequest({
+                        message: errorWasit,
+                    });
+                }
+            }
+
             if (pertandinganLama.status_pertandingan === 'berlangsung') {
                 const pesertaBerubah =
                     (peserta1_pendaftaran_id !== undefined &&
@@ -313,6 +359,12 @@ module.exports = {
                 if (pesertaBerubah) {
                     return res.badRequest({
                         message: 'Peserta tidak dapat diubah karena pertandingan sedang berlangsung',
+                    });
+                }
+
+                if (penugasan_wasit !== undefined) {
+                    return res.badRequest({
+                        message: 'Penugasan wasit tidak dapat diubah karena pertandingan sedang berlangsung',
                     });
                 }
             }
@@ -596,6 +648,22 @@ module.exports = {
                 id: pertandinganId,
             }).set(updateData);
 
+            sails.sockets.broadcast(
+                `pertandingan_${pertandinganId}`,
+                'liveScoreUpdated',
+                {
+                    pertandingan_id: Number(pertandinganId),
+                    game,
+                    kemenangan: {
+                        peserta1: kemenanganPeserta1,
+                        peserta2: kemenanganPeserta2,
+                    },
+                    pemenang_game: pemenangGame,
+                    pemenang_pertandingan: pemenang,
+                    status_pertandingan: status,
+                }
+            );
+
             return res.json({
                 message: 'Live score berhasil diperbarui',
                 data: {
@@ -618,6 +686,29 @@ module.exports = {
                 error: error.message,
             });
         }
+    },
+
+    subscribeLiveScore: async function (req, res) {
+        const pertandinganId = req.params.pertandinganId;
+
+        const pertandingan = await Pertandingan.findOne({
+            id: pertandinganId,
+        });
+
+        if (!pertandingan) {
+            return res.notFound({
+                message: 'Pertandingan tidak ditemukan',
+            });
+        }
+
+        const room = `pertandingan_${pertandinganId}`;
+
+        await sails.sockets.join(req, room);
+
+        return res.json({
+            message: 'Berhasil bergabung ke live score pertandingan',
+            room,
+        });
     },
 
 };
