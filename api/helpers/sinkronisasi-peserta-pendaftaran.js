@@ -35,6 +35,17 @@ module.exports = {
             };
         }
 
+        // Ambil sektor dari kelas turnamen
+        const kelasTurnamen = await KelasTurnamen.findOne({
+            id: pendaftaran.kelas_turnamen_id,
+        });
+
+        if (!kelasTurnamen) {
+            throw new Error('Data kelas turnamen tidak ditemukan.');
+        }
+
+        const sektor = kelasTurnamen.sektor;
+
         const turnamen = await Turnamen.findOne({
             id: pendaftaran.turnamen_id,
         });
@@ -78,11 +89,20 @@ module.exports = {
             }
 
             if (!player) {
+                // Buat Player baru
                 player = await Player.create({
                     nama: peserta.nama_lengkap,
                     nik,
+                    sektor,
                     gambar_diri: peserta.foto_peserta || undefined,
                 }).fetch();
+            } else {
+                // Perbarui sektor Player yang sudah ada
+                await Player.updateOne({
+                    id: player.id,
+                }).set({
+                    sektor,
+                });
             }
 
             if (Number(peserta.player_id) !== Number(player.id)) {

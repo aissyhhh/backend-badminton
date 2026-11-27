@@ -156,11 +156,55 @@ module.exports = {
                 .populate('kelas_turnamen_id')
                 .populate('lapangan_id')
                 .populate('penugasan_wasit')
+                .populate('game_pertandingan')
                 .sort('id DESC');
+
+            const data = await Promise.all(
+                pertandingan.map(async (item) => {
+                    const peserta1 = item.peserta1_pendaftaran_id
+                        ? await PesertaPendaftaran.find({
+                            pendaftaran_id: item.peserta1_pendaftaran_id,
+                        })
+                        : [];
+
+                    const peserta2 = item.peserta2_pendaftaran_id
+                        ? await PesertaPendaftaran.find({
+                            pendaftaran_id: item.peserta2_pendaftaran_id,
+                        })
+                        : [];
+
+                    const wasit = await Promise.all(
+                        item.penugasan_wasit.map(async (tugas) => {
+                            const user = await User.findOne({
+                                id: tugas.wasit_id,
+                            });
+
+                            return {
+                                ...tugas,
+                                nama: user ? user.name : 'Wasit tidak ditemukan',
+                            };
+                        })
+                    );
+
+                    const turnamen = item.kelas_turnamen_id
+                        ? await Turnamen.findOne({
+                            id: item.kelas_turnamen_id.turnamen_id,
+                        })
+                        : null;
+
+                    return {
+                        ...item,
+                        turnamen,
+                        peserta1,
+                        peserta2,
+                        penugasan_wasit: wasit,
+                    };
+                })
+            );
 
             return res.json({
                 message: 'Data pertandingan berhasil diambil',
-                data: pertandingan,
+                data,
             });
 
         } catch (error) {
@@ -566,6 +610,15 @@ module.exports = {
                 });
             }
 
+            if (
+                !pertandingan.peserta1_pendaftaran_id ||
+                !pertandingan.peserta2_pendaftaran_id
+            ) {
+                return res.badRequest({
+                    message: 'Pertandingan harus memiliki dua peserta sebelum skor diinput',
+                });
+            }
+
             const selisih = Math.abs(skor_peserta1 - skor_peserta2);
             const skorTertinggi = Math.max(skor_peserta1, skor_peserta2);
 
@@ -636,6 +689,50 @@ module.exports = {
                 status = 'selesai';
             }
 
+
+            let pertandinganBerikutnya = null;
+            let dataPesertaBerikutnya = null;
+
+            if (pemenang !== null && pertandingan.next_match_id) {
+                pertandinganBerikutnya = await Pertandingan.findOne({
+                    id: pertandingan.next_match_id,
+                });
+
+                if (!pertandinganBerikutnya) {
+                    return res.notFound({
+                        message: 'Pertandingan berikutnya tidak ditemukan',
+                    });
+                }
+
+                if (pertandinganBerikutnya.status_pertandingan !== 'belum_dimulai') {
+                    return res.badRequest({
+                        message: 'Pertandingan berikutnya sudah dimulai atau selesai',
+                    });
+                }
+
+                const peserta1 = pertandinganBerikutnya.peserta1_pendaftaran_id;
+                const peserta2 = pertandinganBerikutnya.peserta2_pendaftaran_id;
+
+                if (
+                    Number(peserta1) === Number(pemenang) ||
+                    Number(peserta2) === Number(pemenang)
+                ) {
+                    dataPesertaBerikutnya = null;
+                } else if (!peserta1) {
+                    dataPesertaBerikutnya = {
+                        peserta1_pendaftaran_id: pemenang,
+                    };
+                } else if (!peserta2) {
+                    dataPesertaBerikutnya = {
+                        peserta2_pendaftaran_id: pemenang,
+                    };
+                } else {
+                    return res.badRequest({
+                        message: 'Kedua slot pertandingan berikutnya sudah terisi',
+                    });
+                }
+            }
+
             const updateData = {
                 status_pertandingan: status,
             };
@@ -647,6 +744,12 @@ module.exports = {
             await Pertandingan.updateOne({
                 id: pertandinganId,
             }).set(updateData);
+
+            if (pertandinganBerikutnya && dataPesertaBerikutnya) {
+                await Pertandingan.updateOne({
+                    id: pertandinganBerikutnya.id,
+                }).set(dataPesertaBerikutnya);
+            }
 
             sails.sockets.broadcast(
                 `pertandingan_${pertandinganId}`,
@@ -663,6 +766,26 @@ module.exports = {
                     status_pertandingan: status,
                 }
             );
+
+            return res.json({
+                message: 'Live score berhasil diperbarui',
+                data: {
+                    game,
+                    kemenangan: {
+                        peserta1: kemenanganPeserta1,
+                        peserta2: kemenanganPeserta2,
+                    },
+                    pemenang_game: pemenangGame,
+                    pemenang_pertandingan: pemenang,
+                    status_pertandingan: status,
+                    pertandingan_berikutnya: pertandinganBerikutnya
+                        ? await Pertandingan.findOne({
+                            id: pertandinganBerikutnya.id,
+                        })
+                        : null,
+                },
+            });
+
 
             return res.json({
                 message: 'Live score berhasil diperbarui',
