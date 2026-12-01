@@ -312,22 +312,70 @@ module.exports = {
   },
 
   async delete(req, res) {
-    try {
-      const data = await Turnamen.destroyOne({
-        id: req.params.id,
-      });
+  try {
+    const turnamenId = Number(req.params.id);
+    const turnamen = await Turnamen.findOne({
+      id: turnamenId,
+    });
 
-      if (!data) {
-        return res.notFound({
-          message: "Turnamen tidak ditemukan.",
-        });
-      }
-
-      return res.ok({
-        message: "Turnamen berhasil dihapus.",
+    if (!turnamen) {
+      return res.notFound({
+        message: "Turnamen tidak ditemukan.",
       });
-    } catch (error) {
-      return res.serverError(error);
     }
-  },
+
+    const kelasTurnamen = await KelasTurnamen.find({
+      turnamen_id: turnamenId,
+    });
+
+    const kelasIds = kelasTurnamen.map((kelas) => kelas.id);
+
+    const pendaftaran = await Pendaftaran.find({
+      turnamen_id: turnamenId,
+    });
+
+    const draw = kelasIds.length
+      ? await Draw.find({
+          kelas_turnamen_id: kelasIds,
+        })
+      : [];
+
+    const pertandingan = kelasIds.length
+      ? await Pertandingan.find({
+          kelas_turnamen_id: kelasIds,
+        })
+      : [];
+
+    if (
+      pendaftaran.length > 0 ||
+      draw.length > 0 ||
+      pertandingan.length > 0
+    ) {
+      return res.badRequest({
+        message:
+          "Turnamen tidak dapat dihapus karena sudah memiliki pendaftaran, draw, atau pertandingan.",
+      });
+    }
+
+    if (kelasIds.length > 0) {
+      await KelasTurnamen.destroy({
+        id: kelasIds,
+      });
+    }
+
+    await Turnamen.destroyOne({
+      id: turnamenId,
+    });
+
+    return res.ok({
+      message: "Turnamen berhasil dihapus.",
+    });
+  } catch (error) {
+    sails.log.error("GAGAL HAPUS TURNAMEN:", error);
+
+    return res.serverError({
+      message: "Terjadi kesalahan saat menghapus turnamen.",
+    });
+  }
+},
 }
