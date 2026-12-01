@@ -95,6 +95,7 @@ module.exports.routes = {
   'GET /pertandingan/:id': 'PertandinganController.findOne',
   'POST /pertandingan': 'PertandinganController.create',
   'PUT /pertandingan/:id': 'PertandinganController.update',
+  'PATCH /pertandingan/:id/publish': 'PertandinganController.publish',
   'DELETE /pertandingan/:id': 'PertandinganController.destroy',
 
   // Draw

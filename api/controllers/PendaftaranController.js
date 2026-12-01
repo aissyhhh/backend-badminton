@@ -469,8 +469,14 @@ module.exports = {
                     fs.renameSync(file.fd, finalPath);
 
                     const updateData = {};
-                    updateData[tipe] =
-                        `/uploads/${folderApp}/dokumen-peserta/${fileName}`;
+
+                    if (tipe === 'foto_peserta') {
+                        updateData[tipe] =
+                            `/uploads/${folderApp}/foto-peserta/${fileName}`;
+                    } else {
+                        updateData[tipe] =
+                            `/uploads/${folderApp}/dokumen-peserta/${fileName}`;
+                    }
 
                     const updated = await PesertaPendaftaran.updateOne({
                         id: peserta_id,

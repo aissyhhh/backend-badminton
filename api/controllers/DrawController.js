@@ -182,7 +182,6 @@ module.exports = {
 
             let pesertaIndex = 0;
 
-            // Membuat slot pertandingan babak pertama
             let sumberBabak = [];
 
             for (let i = 0; i < totalFirstMatches; i++) {
@@ -216,7 +215,6 @@ module.exports = {
 
             let ukuranBabak = bracketSize;
 
-            // Membuat semifinal, final, dan babak selanjutnya
             while (sumberBabak.length > 1) {
                 ukuranBabak /= 2;
 
@@ -244,7 +242,6 @@ module.exports = {
 
                     pertandinganDibuat.push(pertandingan);
 
-                    // Menghubungkan pertandingan sebelumnya ke pertandingan berikutnya
                     if (sumber1.type === 'match') {
                         await Pertandingan.updateOne({
                             id: sumber1.pertandingan.id,

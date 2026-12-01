@@ -18,9 +18,22 @@ module.exports.policies = {
   },
 
   PertandinganController: {
-    '*': ['isAuthenticated', 'isAdmin'],
+    find: true,
+    findOne: true,
+    create: ['isAuthenticated', 'isAdmin'],
+    publish: ['isAuthenticated', 'isAdmin'],
+    unpublish: ['isAuthenticated', 'isAdmin'],
+    destroy: ['isAuthenticated', 'isAdmin'],
+    update: ['isAuthenticated', 'isAdminOrWasit'],
     getLiveScore: ['isAuthenticated', 'isWasit'],
     updateLiveScore: ['isAuthenticated', 'isWasit'],
+    subscribeLiveScore: ['isAuthenticated', 'isWasit'],
+  },
+
+  DrawController: {
+    findByKelas: true,
+    save: ['isAuthenticated', 'isAdmin'],
+    updateStatus: ['isAuthenticated', 'isAdmin'],
   },
 
   LapanganController: {
