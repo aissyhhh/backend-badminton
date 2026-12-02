@@ -135,6 +135,105 @@ async function validasiWasitSebelumMulai(pertandinganId) {
     return null;
 }
 
+async function berikanPoinKelas(kelasTurnamenId) {
+    const kelas = await KelasTurnamen.findOne({
+        id: kelasTurnamenId,
+    });
+
+    if (!kelas || kelas.poin_diberikan) return;
+
+    const pertandingan = await Pertandingan.find({
+        kelas_turnamen_id: kelasTurnamenId,
+    });
+
+    const pertandinganAktif = pertandingan.filter(
+        (item) =>
+            item.peserta1_pendaftaran_id &&
+            item.peserta2_pendaftaran_id
+    );
+
+    if (
+        pertandinganAktif.length === 0 ||
+        pertandinganAktif.some(
+            (item) => item.status_pertandingan !== 'selesai'
+        )
+    ) {
+        return;
+    }
+
+    const daftarPoin = {};
+
+    const poinBabak = {
+        'Final': 800,
+        'Semifinal': 600,
+        'Quarter Final': 400,
+        'Round of 16': 200,
+        'Round of 32': 100,
+        'Round of 64': 50,
+    };
+
+    for (const item of pertandinganAktif) {
+        if (
+            !item.pemenang_pendaftaran_id ||
+            (
+                Number(item.pemenang_pendaftaran_id) !== Number(item.peserta1_pendaftaran_id) &&
+                Number(item.pemenang_pendaftaran_id) !== Number(item.peserta2_pendaftaran_id)
+            )
+        ) {
+            throw new Error(`Pemenang pertandingan ${item.id} tidak valid`);
+        }
+        const pesertaKalah =
+            Number(item.pemenang_pendaftaran_id) ===
+                Number(item.peserta1_pendaftaran_id)
+                ? item.peserta2_pendaftaran_id
+                : item.peserta1_pendaftaran_id;
+
+        const poin = poinBabak[item.babak];
+
+        if (poin === undefined) {
+            throw new Error(`Poin untuk babak ${item.babak} belum diatur`);
+        }
+
+        daftarPoin[pesertaKalah] = poin;
+    }
+
+    const final = pertandinganAktif.find(
+        (item) => item.babak === 'Final'
+    );
+
+    if (final && final.pemenang_pendaftaran_id) {
+        daftarPoin[final.pemenang_pendaftaran_id] = 1000;
+    }
+
+    for (const [pendaftaranId, poin] of Object.entries(daftarPoin)) {
+        const peserta = await PesertaPendaftaran.find({
+            pendaftaran_id: Number(pendaftaranId),
+        });
+
+        for (const item of peserta) {
+            if (!item.player_id) continue;
+
+            const player = await Player.findOne({
+                id: item.player_id,
+            });
+
+            if (player) {
+                await Player.updateOne({
+                    id: player.id,
+                }).set({
+                    point: (player.point || 0) + poin,
+                });
+            }
+        }
+    }
+
+    await KelasTurnamen.updateOne({
+        id: kelasTurnamenId,
+    }).set({
+        poin_diberikan: true,
+    });
+}
+
 module.exports = {
     find: async function (req, res) {
         try {
@@ -911,6 +1010,14 @@ module.exports = {
                 await Pertandingan.updateOne({
                     id: pertandinganBerikutnya.id,
                 }).set(dataPesertaBerikutnya);
+            }
+
+            if (pemenang !== null) {
+                try {
+                    await berikanPoinKelas(pertandingan.kelas_turnamen_id);
+                } catch (error) {
+                    sails.log.error('ERROR MEMBERIKAN POIN:', error);
+                }
             }
 
             sails.sockets.broadcast(
