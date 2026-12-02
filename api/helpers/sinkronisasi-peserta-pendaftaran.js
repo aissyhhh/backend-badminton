@@ -35,7 +35,6 @@ module.exports = {
             };
         }
 
-        // Ambil sektor dari kelas turnamen
         const kelasTurnamen = await KelasTurnamen.findOne({
             id: pendaftaran.kelas_turnamen_id,
         });
@@ -79,29 +78,29 @@ module.exports = {
 
         for (const peserta of pesertaList) {
             const nik = peserta.nik.trim();
-
             let player = await Player.findOne({ nik });
 
-            if (!player && peserta.player_id) {
-                player = await Player.findOne({
-                    id: peserta.player_id,
-                });
-            }
-
             if (!player) {
-                // Buat Player baru
-                player = await Player.create({
-                    nama: peserta.nama_lengkap,
-                    nik,
-                    sektor,
-                    gambar_diri: peserta.foto_peserta || undefined,
-                }).fetch();
+                try {
+                    player = await Player.create({
+                        nama: peserta.nama_lengkap,
+                        nik,
+                        sektor,
+                        gambar_diri: peserta.foto_peserta || undefined,
+                    }).fetch();
+                } catch (error) {
+                    player = await Player.findOne({ nik });
+
+                    if (!player) {
+                        throw error;
+                    }
+                }
             } else {
-                // Perbarui sektor Player yang sudah ada
                 await Player.updateOne({
                     id: player.id,
                 }).set({
-                    sektor,
+                    nama: peserta.nama_lengkap,
+                        sektor,
                 });
             }
 
@@ -137,7 +136,6 @@ module.exports = {
                     });
 
                     emailTerkirim++;
-
                 } catch (err) {
                     emailGagal++;
 

@@ -111,4 +111,6 @@ module.exports.routes = {
   // Lapangan
   'GET /lapangan': 'LapanganController.find',
   'POST /lapangan': 'LapanganController.create',
+  'PATCH /lapangan/:id': 'LapanganController.update',
+  'DELETE /lapangan/:id': 'LapanganController.destroy',
 };

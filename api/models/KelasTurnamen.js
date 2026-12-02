@@ -26,6 +26,11 @@ module.exports = {
             type: "number",
             required: true,
             min: 1,
-        }
+        },
+
+        poin_diberikan: {
+            type: "boolean",
+            defaultsTo: false,
+        },
     },
 };
