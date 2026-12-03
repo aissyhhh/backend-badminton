@@ -797,7 +797,6 @@ module.exports = {
         }
     },
 
-    // GET LIVE SCORE
     getLiveScore: async function (req, res) {
         try {
             const pertandinganId = req.param('pertandinganId');
@@ -1092,6 +1091,102 @@ module.exports = {
             return res.serverError({
                 message: 'Gagal bergabung ke live score',
                 error: error.message,
+            });
+        }
+    },
+
+    getFaults: async function (req, res) {
+        try {
+            const pertandinganId = req.params.pertandinganId;
+
+            const pertandingan = await Pertandingan.findOne({
+                id: pertandinganId,
+            });
+
+            if (!pertandingan) {
+                return res.notFound({
+                    message: 'Pertandingan tidak ditemukan',
+                });
+            }
+
+            return res.ok({
+                success: true,
+                data: pertandingan.riwayat_pelanggaran || [],
+            });
+        } catch (error) {
+            return res.serverError({
+                message: 'Gagal mengambil riwayat pelanggaran',
+            });
+        }
+    },
+
+    addFault: async function (req, res) {
+        try {
+            const pertandinganId = req.params.pertandinganId;
+
+            const {
+                pemain_pendaftaran_id,
+                jenis_pelanggaran,
+                nomor_game,
+            } = req.body;
+
+            const pertandingan = await Pertandingan.findOne({
+                id: pertandinganId,
+            });
+
+            if (!pertandingan) {
+                return res.notFound({
+                    message: 'Pertandingan tidak ditemukan',
+                });
+            }
+
+            const pemainId = Number(pemain_pendaftaran_id);
+            const game = Number(nomor_game);
+
+            if (
+                ![pertandingan.peserta1_pendaftaran_id, pertandingan.peserta2_pendaftaran_id]
+                    .map(Number)
+                    .includes(pemainId)
+            ) {
+                return res.badRequest({
+                    message: 'Pemain tidak terdaftar dalam pertandingan ini',
+                });
+            }
+
+            if (!jenis_pelanggaran || !Number.isInteger(game) || game < 1 || game > 3) {
+                return res.badRequest({
+                    message: 'Data pelanggaran tidak valid',
+                });
+            }
+
+            const riwayat = pertandingan.riwayat_pelanggaran || [];
+
+            const pelanggaranBaru = {
+                id: Date.now(),
+                pemain_pendaftaran_id: pemainId,
+                jenis_pelanggaran,
+                nomor_game: game,
+                waktu: new Date().toISOString(),
+            };
+
+            riwayat.push(pelanggaranBaru);
+
+            const updated = await Pertandingan.updateOne({
+                id: pertandinganId,
+            }).set({
+                riwayat_pelanggaran: riwayat,
+            });
+
+            return res.ok({
+                success: true,
+                message: 'Pelanggaran berhasil disimpan',
+                data: updated.riwayat_pelanggaran,
+            });
+        } catch (error) {
+            sails.log.error(error);
+
+            return res.serverError({
+                message: 'Gagal menyimpan pelanggaran',
             });
         }
     },
