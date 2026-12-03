@@ -65,7 +65,7 @@ module.exports = {
             isIn: ['draft', 'published'],
             defaultsTo: 'draft',
         },
-        
+
         game_pertandingan: {
             collection: 'GamePertandingan',
             via: 'pertandingan_id',
@@ -74,6 +74,11 @@ module.exports = {
         penugasan_wasit: {
             collection: 'PenugasanWasit',
             via: 'pertandingan_id',
+        },
+
+        riwayat_pelanggaran: {
+            type: 'json',
+            defaultsTo: [],
         },
     },
 };

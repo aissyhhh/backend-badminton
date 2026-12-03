@@ -98,6 +98,10 @@ module.exports.routes = {
   'PATCH /pertandingan/:id/publish': 'PertandinganController.publish',
   'DELETE /pertandingan/:id': 'PertandinganController.destroy',
 
+  // Pelanggaran pertandingan
+  'GET /pertandingan/:pertandinganId/pelanggaran': 'PertandinganController.getFaults',
+  'POST /pertandingan/:pertandinganId/pelanggaran': 'PertandinganController.addFault',
+
   // Draw
   'GET /draw/:kelasId': 'DrawController.findByKelas',
   'POST /draw': 'DrawController.save',

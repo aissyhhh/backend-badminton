@@ -20,11 +20,13 @@ module.exports.policies = {
   PertandinganController: {
     find: true,
     findOne: true,
+    getFaults: true,
     create: ['isAuthenticated', 'isAdmin'],
     publish: ['isAuthenticated', 'isAdmin'],
     unpublish: ['isAuthenticated', 'isAdmin'],
     destroy: ['isAuthenticated', 'isAdmin'],
     update: ['isAuthenticated', 'isAdminOrWasit'],
+    addFault: ['isAuthenticated', 'isWasit'],
     getLiveScore: ['isAuthenticated', 'isWasit'],
     updateLiveScore: ['isAuthenticated', 'isWasit'],
     subscribeLiveScore: ['isAuthenticated', 'isWasit'],
