@@ -69,6 +69,6 @@ module.exports = {
         kelas_turnamen: {
             collection: "kelasturnamen",
             via: "turnamen_id",
-        }, // relasi ke tabel kelas_turnamen
+        },
     },
 };

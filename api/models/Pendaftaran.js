@@ -53,7 +53,6 @@ module.exports = {
       columnName: 'email_terkirim',
     },
 
-    // Associations
     peserta_pendaftaran: {
       collection: 'PesertaPendaftaran',
       via: 'pendaftaran_id',
