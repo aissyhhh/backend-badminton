@@ -6,17 +6,14 @@ module.exports = async function (req, res, next) {
             return res.forbidden('User belum login');
         }
 
-        // Admin boleh update
         if (user.role === 'admin') {
             return next();
         }
 
-        // Hanya wasit yang boleh melanjutkan
         if (user.role !== 'wasit') {
             return res.forbidden('Akses ditolak');
         }
 
-        // Cek apakah wasit merupakan wasit utama
         const penugasan = await PenugasanWasit.findOne({
             pertandingan_id: req.param('id'),
             wasit_id: user.id,
