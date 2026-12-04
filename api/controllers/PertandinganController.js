@@ -135,6 +135,55 @@ async function validasiWasitSebelumMulai(pertandinganId) {
     return null;
 }
 
+async function perbaruiRankPemain() {
+    const semuaPemain = await Player.find();
+
+    const kelompokSektor = {};
+
+    for (const pemain of semuaPemain) {
+        if (!pemain.sektor) {
+            await Player.updateOne({ id: pemain.id }).set({ rank: 0 });
+            continue;
+        }
+
+        if (!kelompokSektor[pemain.sektor]) {
+            kelompokSektor[pemain.sektor] = [];
+        }
+
+        kelompokSektor[pemain.sektor].push(pemain);
+    }
+
+    for (const sektor of Object.keys(kelompokSektor)) {
+        const pemainSektor = kelompokSektor[sektor];
+
+        pemainSektor.sort(
+            (a, b) => Number(b.point || 0) - Number(a.point || 0)
+        );
+
+        let rank = 0;
+        let previousPoint = null;
+
+        for (let i = 0; i < pemainSektor.length; i++) {
+            const pemain = pemainSektor[i];
+            const point = Number(pemain.point || 0);
+
+            if (point <= 0) {
+                rank = 0;
+            } else if (point !== previousPoint) {
+                rank = i + 1;
+            }
+
+            await Player.updateOne({ id: pemain.id }).set({
+                rank,
+            });
+
+            previousPoint = point;
+        }
+    }
+
+    sails.log.info('Rank seluruh pemain berhasil diperbarui');
+}
+
 async function berikanPoinKelas(kelasTurnamenId) {
     const kelas = await KelasTurnamen.findOne({
         id: kelasTurnamenId,
@@ -232,6 +281,7 @@ async function berikanPoinKelas(kelasTurnamenId) {
     }).set({
         poin_diberikan: true,
     });
+    await perbaruiRankPemain();
 }
 
 module.exports = {
