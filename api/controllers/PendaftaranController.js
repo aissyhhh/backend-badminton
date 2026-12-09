@@ -363,7 +363,6 @@ module.exports = {
         }
     },
 
-
     destroy: async function (req, res) {
         try {
             const { id } = req.params;
@@ -371,10 +370,35 @@ module.exports = {
             const pendaftaran = await Pendaftaran.findOne({ id });
 
             if (!pendaftaran) {
-                return res.notFound({ message: 'Pendaftaran tidak ditemukan.' });
+                return res.notFound({
+                    message: 'Pendaftaran tidak ditemukan.',
+                });
             }
 
-            await PesertaPendaftaran.destroy({ pendaftaran_id: id });
+            if (pendaftaran.status_pendaftaran !== 'rejected') {
+                return res.badRequest({
+                    message: 'Hanya pendaftaran yang ditolak yang bisa dihapus.',
+                });
+            }
+
+            const pembayaran = await Pembayaran.findOne({
+                pendaftaran_id: id,
+            });
+
+            if (!pembayaran || pembayaran.status_pembayaran !== 'rejected') {
+                return res.badRequest({
+                    message: 'Hanya pendaftaran dengan pembayaran ditolak yang bisa dihapus.',
+                });
+            }
+
+            await PesertaPendaftaran.destroy({
+                pendaftaran_id: id,
+            });
+
+            await Pembayaran.destroy({
+                pendaftaran_id: id,
+            });
+
             await Pendaftaran.destroyOne({ id });
 
             return res.json({
@@ -383,10 +407,13 @@ module.exports = {
 
         } catch (err) {
             sails.log.error('Error saat menghapus pendaftaran:', err);
-            return res.serverError({ message: 'Terjadi kesalahan server.', error: err.message });
+
+            return res.serverError({
+                message: 'Terjadi kesalahan server.',
+                error: err.message,
+            });
         }
     },
-
 
     uploadDokumen: async function (req, res) {
         try {
