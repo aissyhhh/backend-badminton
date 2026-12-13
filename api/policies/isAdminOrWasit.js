@@ -1,0 +1,37 @@
+module.exports = async function (req, res, next) {
+    try {
+        const user = req.me;
+
+        if (!user) {
+            return res.forbidden('User belum login');
+        }
+
+        if (user.role === 'admin') {
+            return next();
+        }
+
+        if (user.role !== 'wasit') {
+            return res.forbidden('Akses ditolak');
+        }
+
+        const penugasan = await PenugasanWasit.findOne({
+            pertandingan_id: req.param('id'),
+            wasit_id: user.id,
+            peran: 'wasit_utama',
+        });
+
+        if (!penugasan) {
+            return res.forbidden(
+                'Kamu bukan wasit utama pertandingan ini'
+            );
+        }
+
+        return next();
+    } catch (error) {
+        sails.log.error(error);
+
+        return res.serverError({
+            message: 'Gagal memeriksa hak akses',
+        });
+    }
+};
